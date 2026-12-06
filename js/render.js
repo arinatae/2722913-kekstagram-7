@@ -1,15 +1,12 @@
 import { photos } from './main.js';
+import { openBigPicture } from './big-picture.js';
 
-// находим шаблон и контейнер на странице
-const pictureTemplate = document.querySelector('#picture').content;
+const pictureTemplate = document.querySelector('#picture').content.querySelector('.picture');
 const picturesContainer = document.querySelector('.pictures');
 
-// функция для создания одной миниатюры
 const createPicture = (photo) => {
-  // копируем шаблон
   const pictureElement = pictureTemplate.cloneNode(true);
 
-  // заполняем данными из объекта фотографии
   const imgElement = pictureElement.querySelector('.picture__img');
   imgElement.src = photo.url;
   imgElement.alt = photo.description;
@@ -17,22 +14,22 @@ const createPicture = (photo) => {
   pictureElement.querySelector('.picture__likes').textContent = photo.likes;
   pictureElement.querySelector('.picture__comments').textContent = photo.comments.length;
 
+  pictureElement.addEventListener('click', (evt) => {
+    evt.preventDefault();
+    openBigPicture(photo);
+  });
+
   return pictureElement;
 };
 
-// функция для отрисовки всех миниатюр
 const renderPictures = () => {
-  // Создаём фрагмент документа (для быстрой вставки)
   const fragment = document.createDocumentFragment();
 
-  // для каждой фотографии создаём миниатюру и добавляем во фрагмент
   photos.forEach((photo) => {
     fragment.appendChild(createPicture(photo));
   });
 
-  // вставляем всё сразу в контейнер
   picturesContainer.appendChild(fragment);
 };
 
-// запускаем отрисовку
 renderPictures();
