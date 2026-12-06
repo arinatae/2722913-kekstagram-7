@@ -1,3 +1,5 @@
+import { resetImageEditor } from './image-editor.js';
+
 const MAX_HASHTAGS = 5;
 const MAX_DESCRIPTION_LENGTH = 140;
 const HASHTAG_PATTERN = /^#[\p{L}\p{N}]{1,19}$/u;
@@ -40,6 +42,7 @@ const closeEditor = () => {
   overlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
   form.reset();
+  resetImageEditor();
   pristine.reset();
 };
 
