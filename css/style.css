@@ -549,8 +549,8 @@ main {
           transform: translateX(-50%);
 }
 
-.effect-level__value {
-  display: none;
+.effect-level__slider {
+  margin: 7px 20px 0;
 }
 
 
