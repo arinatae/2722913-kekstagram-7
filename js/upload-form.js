@@ -1,6 +1,6 @@
-import { setImagePreview, resetImageEditor } from './image-editor.js';
+import { openImageEditor, resetImageEditor } from './image-editor.js';
 import { sendData } from './api.js';
-import { showMessage } from './util.js';
+import { isEscapeKey, showMessage } from './util.js';
 
 const MAX_HASHTAGS = 5;
 const MAX_DESCRIPTION_LENGTH = 140;
@@ -19,67 +19,98 @@ const pristine = new window.Pristine(form, {
   errorTextClass: 'img-upload__field-error',
 }, false);
 
-const getHashtags = (value) => value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+let uploadController = null;
+let hashtagError = '';
 
-pristine.addValidator(hashtagsInput,
-  (value) => getHashtags(value).every((hashtag) => HASHTAG_PATTERN.test(hashtag)),
-  'Хэштег начинается с # и содержит от 1 до 19 букв или цифр после #.', 3, true);
+const validateHashtags = (value) => {
+  const hashtags = value.toLowerCase().match(/\S+/g) || [];
+  const uniqueHashtags = new Set();
+  hashtagError = '';
 
-pristine.addValidator(hashtagsInput,
-  (value) => getHashtags(value).length <= MAX_HASHTAGS,
-  'Можно указать не больше пяти хэштегов.', 2, true);
+  if (hashtags.length > MAX_HASHTAGS) {
+    hashtagError = 'Можно указать не больше пяти хэштегов.';
+    return false;
+  }
 
-pristine.addValidator(hashtagsInput,
-  (value) => {
-    const hashtags = getHashtags(value);
-    return new Set(hashtags).size === hashtags.length;
-  },
-  'Хэштеги не должны повторяться.', 1, true);
+  return hashtags.every((hashtag) => {
+    if (!HASHTAG_PATTERN.test(hashtag)) {
+      hashtagError = 'Хэштег начинается с # и содержит от 1 до 19 букв или цифр после #.';
+      return false;
+    }
+    if (uniqueHashtags.has(hashtag)) {
+      hashtagError = 'Хэштеги не должны повторяться.';
+      return false;
+    }
+    uniqueHashtags.add(hashtag);
+    return true;
+  });
+};
+
+pristine.addValidator(hashtagsInput, validateHashtags, () => hashtagError);
 
 pristine.addValidator(descriptionInput,
   (value) => value.length <= MAX_DESCRIPTION_LENGTH,
   'Комментарий должен содержать не больше 140 символов.');
 
-form.addEventListener('reset', () => {
+const onEditorKeydown = (evt) => {
+  const isTextFieldFocused = document.activeElement === hashtagsInput || document.activeElement === descriptionInput;
+  if (isEscapeKey(evt) && !isTextFieldFocused) {
+    evt.preventDefault();
+    form.reset();
+  }
+};
+
+const onFormReset = () => {
+  if (uploadController) {
+    uploadController.abort();
+    uploadController = null;
+  }
+  submitButton.disabled = false;
+  document.removeEventListener('keydown', onEditorKeydown);
   overlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
   resetImageEditor();
   pristine.reset();
-});
+};
 
-fileInput.addEventListener('change', () => {
+const onFileInputChange = () => {
   const file = fileInput.files[0];
   if (file) {
-    setImagePreview(file);
+    openImageEditor(file);
     overlay.classList.remove('hidden');
     document.body.classList.add('modal-open');
+    document.addEventListener('keydown', onEditorKeydown);
   }
-});
+};
 
-document.addEventListener('keydown', (evt) => {
-  if (evt.key === 'Escape' && !overlay.classList.contains('hidden')
-    && !document.querySelector('.error')
-    && document.activeElement !== hashtagsInput && document.activeElement !== descriptionInput) {
-    evt.preventDefault();
-    form.reset();
-  }
-});
-
-form.addEventListener('submit', async (evt) => {
+const onFormSubmit = async (evt) => {
   evt.preventDefault();
 
-  if (!pristine.validate()) {
+  if (uploadController || !pristine.validate()) {
     return;
   }
 
+  uploadController = new AbortController();
+  const { signal } = uploadController;
   submitButton.disabled = true;
   try {
-    await sendData(new FormData(form));
+    await sendData(new FormData(form), signal);
+  } catch (error) {
+    if (!signal.aborted) {
+      uploadController = null;
+      submitButton.disabled = false;
+      showMessage('error');
+    }
+    return;
+  }
+
+  if (!signal.aborted) {
+    uploadController = null;
     form.reset();
     showMessage('success');
-  } catch (error) {
-    showMessage('error');
-  } finally {
-    submitButton.disabled = false;
   }
-});
+};
+
+form.addEventListener('reset', onFormReset);
+fileInput.addEventListener('change', onFileInputChange);
+form.addEventListener('submit', onFormSubmit);

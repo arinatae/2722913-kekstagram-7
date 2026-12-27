@@ -1,13 +1,14 @@
 const MIN_SCALE = 25;
 const MAX_SCALE = 100;
 const SCALE_STEP = 25;
+const DEFAULT_EFFECT = 'none';
 
 const EFFECTS = {
-  chrome: { filter: 'grayscale', min: 0, max: 1, step: 0.1, unit: '' },
-  sepia: { filter: 'sepia', min: 0, max: 1, step: 0.1, unit: '' },
-  marvin: { filter: 'invert', min: 0, max: 100, step: 1, unit: '%' },
-  phobos: { filter: 'blur', min: 0, max: 3, step: 0.1, unit: 'px' },
-  heat: { filter: 'brightness', min: 1, max: 3, step: 0.1, unit: '' },
+  chrome: { filter: 'grayscale', minimum: 0, maximum: 1, step: 0.1, unit: '' },
+  sepia: { filter: 'sepia', minimum: 0, maximum: 1, step: 0.1, unit: '' },
+  marvin: { filter: 'invert', minimum: 0, maximum: 100, step: 1, unit: '%' },
+  phobos: { filter: 'blur', minimum: 0, maximum: 3, step: 0.1, unit: 'px' },
+  heat: { filter: 'brightness', minimum: 1, maximum: 3, step: 0.1, unit: '' },
 };
 
 const preview = document.querySelector('.img-upload__preview img');
@@ -21,7 +22,7 @@ const effectLevel = document.querySelector('.img-upload__effect-level');
 const effectValue = effectLevel.querySelector('.effect-level__value');
 const slider = effectLevel.querySelector('.effect-level__slider');
 
-let currentEffect = 'none';
+let currentEffect = DEFAULT_EFFECT;
 let imageUrl = '';
 
 const setImagePreview = (file) => {
@@ -39,16 +40,12 @@ const setImagePreview = (file) => {
 const setScale = (scale) => {
   const clampedScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
   scaleValue.value = `${clampedScale}%`;
-  preview.style.transform = `scale(${clampedScale / 100})`;
+  preview.style.transform = `scale(${clampedScale / MAX_SCALE})`;
 };
 
-smallerButton.addEventListener('click', () => {
-  setScale(parseInt(scaleValue.value, 10) - SCALE_STEP);
-});
-
-biggerButton.addEventListener('click', () => {
-  setScale(parseInt(scaleValue.value, 10) + SCALE_STEP);
-});
+const changeScale = (step) => setScale(parseInt(scaleValue.value, 10) + step);
+const onSmallerButtonClick = () => changeScale(-SCALE_STEP);
+const onBiggerButtonClick = () => changeScale(SCALE_STEP);
 
 window.noUiSlider.create(slider, {
   range: { min: 0, max: 1 },
@@ -58,14 +55,14 @@ window.noUiSlider.create(slider, {
   handleAttributes: [{ 'aria-label': 'Глубина эффекта' }],
 });
 
-slider.noUiSlider.on('update', ([value]) => {
+const onSliderUpdate = ([value]) => {
   const effect = EFFECTS[currentEffect];
 
   if (effect) {
     effectValue.value = Number(value);
     preview.style.filter = `${effect.filter}(${effectValue.value}${effect.unit})`;
   }
-});
+};
 
 const setEffect = (effectName) => {
   currentEffect = effectName;
@@ -80,24 +77,36 @@ const setEffect = (effectName) => {
   }
 
   slider.noUiSlider.updateOptions({
-    range: { min: effect.min, max: effect.max },
+    range: { min: effect.minimum, max: effect.maximum },
     step: effect.step,
-    start: effect.max,
+    start: effect.maximum,
   });
 };
 
-effectsList.addEventListener('change', (evt) => {
+const onEffectsListChange = (evt) => {
   if (evt.target.matches('.effects__radio')) {
     setEffect(evt.target.value);
   }
-});
-
-const resetImageEditor = () => {
-  setImagePreview();
-  setScale(MAX_SCALE);
-  setEffect('none');
 };
 
-resetImageEditor();
+const openImageEditor = (file) => {
+  setImagePreview(file);
+  smallerButton.addEventListener('click', onSmallerButtonClick);
+  biggerButton.addEventListener('click', onBiggerButtonClick);
+  effectsList.addEventListener('change', onEffectsListChange);
+  slider.noUiSlider.on('update.editor', onSliderUpdate);
+};
 
-export { setImagePreview, resetImageEditor };
+const resetImageEditor = () => {
+  smallerButton.removeEventListener('click', onSmallerButtonClick);
+  biggerButton.removeEventListener('click', onBiggerButtonClick);
+  effectsList.removeEventListener('change', onEffectsListChange);
+  slider.noUiSlider.off('update.editor');
+  setImagePreview();
+  setScale(MAX_SCALE);
+  setEffect(DEFAULT_EFFECT);
+};
+
+setScale(MAX_SCALE);
+
+export { openImageEditor, resetImageEditor };

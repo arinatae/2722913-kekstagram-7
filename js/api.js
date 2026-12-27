@@ -10,10 +10,11 @@ const getData = async () => {
   return response.json();
 };
 
-const sendData = async (formData) => {
+const sendData = async (formData, signal) => {
   const response = await fetch(`${SERVER_URL}/`, {
     method: 'POST',
     body: formData,
+    signal,
   });
 
   if (!response.ok) {

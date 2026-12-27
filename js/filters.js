@@ -23,29 +23,35 @@ const filterPhotos = (photos, filterId) => {
     case 'filter-random':
       return getRandomPhotos(photos);
     case 'filter-discussed':
-      return photos.slice().sort((a, b) => b.comments.length - a.comments.length);
+      return photos.slice().sort((firstPhoto, secondPhoto) => secondPhoto.comments.length - firstPhoto.comments.length);
     default:
       return photos;
   }
 };
 
-const initFilters = (photos) => {
+const initializeFilters = (photos) => {
+  let activeButton = filters.querySelector(`.${ACTIVE_CLASS}`);
   filters.classList.remove('img-filters--inactive');
 
   const updatePictures = debounce((filterId) => {
     renderPictures(filterPhotos(photos, filterId));
   });
 
-  filters.addEventListener('click', (evt) => {
+  const onFiltersClick = (evt) => {
     const button = evt.target.closest('.img-filters__button');
     if (!button) {
       return;
     }
 
-    filters.querySelector(`.${ACTIVE_CLASS}`).classList.remove(ACTIVE_CLASS);
-    button.classList.add(ACTIVE_CLASS);
+    if (button !== activeButton) {
+      activeButton.classList.remove(ACTIVE_CLASS);
+      button.classList.add(ACTIVE_CLASS);
+      activeButton = button;
+    }
     updatePictures(button.id);
-  });
+  };
+
+  filters.addEventListener('click', onFiltersClick);
 };
 
-export { initFilters };
+export { initializeFilters };
