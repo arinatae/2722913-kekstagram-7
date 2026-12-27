@@ -11,6 +11,8 @@ const EFFECTS = {
 };
 
 const preview = document.querySelector('.img-upload__preview img');
+const defaultPreview = preview.src;
+const effectPreviews = document.querySelectorAll('.effects__preview');
 const scaleValue = document.querySelector('.scale__control--value');
 const smallerButton = document.querySelector('.scale__control--smaller');
 const biggerButton = document.querySelector('.scale__control--bigger');
@@ -20,6 +22,19 @@ const effectValue = effectLevel.querySelector('.effect-level__value');
 const slider = effectLevel.querySelector('.effect-level__slider');
 
 let currentEffect = 'none';
+let imageUrl = '';
+
+const setImagePreview = (file) => {
+  if (imageUrl) {
+    URL.revokeObjectURL(imageUrl);
+  }
+
+  imageUrl = file ? URL.createObjectURL(file) : '';
+  preview.src = imageUrl || defaultPreview;
+  effectPreviews.forEach((effectPreview) => {
+    effectPreview.style.backgroundImage = imageUrl ? `url("${imageUrl}")` : '';
+  });
+};
 
 const setScale = (scale) => {
   const clampedScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
@@ -78,10 +93,11 @@ effectsList.addEventListener('change', (evt) => {
 });
 
 const resetImageEditor = () => {
+  setImagePreview();
   setScale(MAX_SCALE);
   setEffect('none');
 };
 
 resetImageEditor();
 
-export { resetImageEditor };
+export { setImagePreview, resetImageEditor };
