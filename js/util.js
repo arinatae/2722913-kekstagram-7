@@ -1,8 +1,26 @@
-// Функция для получения случайного числа в диапазоне от min до max
-export const getRandomNumber = (min, max) => {
-  const rand = min + Math.random() * (max + 1 - min);
-  return Math.floor(rand);
+const showMessage = (type) => {
+  const message = document.querySelector(`#${type}`).content.firstElementChild.cloneNode(true);
+
+  function closeMessage() {
+    message.remove();
+    document.removeEventListener('keydown', onMessageKeydown);
+  }
+
+  function onMessageKeydown(evt) {
+    if (evt.key === 'Escape') {
+      evt.preventDefault();
+      closeMessage();
+    }
+  }
+
+  message.querySelector('button').addEventListener('click', closeMessage);
+  message.addEventListener('click', (evt) => {
+    if (evt.target === message) {
+      closeMessage();
+    }
+  });
+  document.addEventListener('keydown', onMessageKeydown);
+  document.body.appendChild(message);
 };
 
-// Функция для получения случайного элемента массива
-export const getRandomArrayElement = (elements) => elements[getRandomNumber(0, elements.length - 1)];
+export { showMessage };
