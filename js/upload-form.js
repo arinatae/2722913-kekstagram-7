@@ -1,4 +1,4 @@
-import { resetImageEditor } from './image-editor.js';
+import { setImagePreview, resetImageEditor } from './image-editor.js';
 import { sendData } from './api.js';
 import { showMessage } from './util.js';
 
@@ -48,7 +48,9 @@ form.addEventListener('reset', () => {
 });
 
 fileInput.addEventListener('change', () => {
-  if (fileInput.files.length) {
+  const file = fileInput.files[0];
+  if (file) {
+    setImagePreview(file);
     overlay.classList.remove('hidden');
     document.body.classList.add('modal-open');
   }
