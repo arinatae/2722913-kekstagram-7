@@ -10,6 +10,7 @@ getData()
   })
   .catch(() => {
     const message = document.createElement('p');
+    message.classList.add('data-error');
     message.textContent = 'Не удалось загрузить фотографии. Попробуйте обновить страницу.';
     document.querySelector('.pictures').before(message);
   });
