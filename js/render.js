@@ -22,6 +22,7 @@ const createPicture = (photo) => {
 };
 
 const renderPictures = (photos) => {
+  picturesContainer.querySelectorAll('.picture').forEach((picture) => picture.remove());
   const fragment = document.createDocumentFragment();
 
   photos.forEach((photo) => {
