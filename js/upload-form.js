@@ -1,4 +1,6 @@
 import { resetImageEditor } from './image-editor.js';
+import { sendData } from './api.js';
+import { showMessage } from './util.js';
 
 const MAX_HASHTAGS = 5;
 const MAX_DESCRIPTION_LENGTH = 140;
@@ -7,7 +9,7 @@ const HASHTAG_PATTERN = /^#[\p{L}\p{N}]{1,19}$/u;
 const form = document.querySelector('.img-upload__form');
 const fileInput = form.querySelector('.img-upload__input');
 const overlay = form.querySelector('.img-upload__overlay');
-const cancelButton = form.querySelector('.img-upload__cancel');
+const submitButton = form.querySelector('.img-upload__submit');
 const hashtagsInput = form.querySelector('.text__hashtags');
 const descriptionInput = form.querySelector('.text__description');
 
@@ -38,13 +40,12 @@ pristine.addValidator(descriptionInput,
   (value) => value.length <= MAX_DESCRIPTION_LENGTH,
   'Комментарий должен содержать не больше 140 символов.');
 
-const closeEditor = () => {
+form.addEventListener('reset', () => {
   overlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
-  form.reset();
   resetImageEditor();
   pristine.reset();
-};
+});
 
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length) {
@@ -53,21 +54,30 @@ fileInput.addEventListener('change', () => {
   }
 });
 
-cancelButton.addEventListener('click', (evt) => {
-  evt.preventDefault();
-  closeEditor();
-});
-
 document.addEventListener('keydown', (evt) => {
   if (evt.key === 'Escape' && !overlay.classList.contains('hidden')
+    && !document.querySelector('.error')
     && document.activeElement !== hashtagsInput && document.activeElement !== descriptionInput) {
     evt.preventDefault();
-    closeEditor();
+    form.reset();
   }
 });
 
-form.addEventListener('submit', (evt) => {
+form.addEventListener('submit', async (evt) => {
+  evt.preventDefault();
+
   if (!pristine.validate()) {
-    evt.preventDefault();
+    return;
+  }
+
+  submitButton.disabled = true;
+  try {
+    await sendData(new FormData(form));
+    form.reset();
+    showMessage('success');
+  } catch (error) {
+    showMessage('error');
+  } finally {
+    submitButton.disabled = false;
   }
 });

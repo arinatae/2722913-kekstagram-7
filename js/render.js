@@ -1,4 +1,3 @@
-import { photos } from './main.js';
 import { openBigPicture } from './big-picture.js';
 
 const pictureTemplate = document.querySelector('#picture').content.querySelector('.picture');
@@ -22,7 +21,7 @@ const createPicture = (photo) => {
   return pictureElement;
 };
 
-const renderPictures = () => {
+const renderPictures = (photos) => {
   const fragment = document.createDocumentFragment();
 
   photos.forEach((photo) => {
@@ -32,4 +31,4 @@ const renderPictures = () => {
   picturesContainer.appendChild(fragment);
 };
 
-renderPictures();
+export { renderPictures };
